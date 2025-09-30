@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IoT Attendance System</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins',sans-serif; }
+
+/* Body & Background */
+body {
+    background: #e6f0ff; /* subtle light blue background */
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+/* Wrapper */
+.wrapper { width:100%; max-width:650px; text-align:center; }
+
+/* Forms */
+.form {
+    display:none;
+    background: #ffffff; /* clean white background */
+    border-radius:25px;
+    padding:35px 30px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    margin-top:20px;
+    text-align:left;
+    opacity:0;
+    transform:translateY(20px);
+    transition: all 0.6s ease;
+}
+.form.show { display:block; opacity:1; transform:translateY(0); }
+
+/* Form Titles */
+.form h2 { text-align:center; margin-bottom:30px; color:#004080; font-size:28px; font-weight:600; }
+
+/* Input Fields */
+.form input {
+    width:100%;
+    padding:14px 18px;
+    margin-bottom:18px;
+    border-radius:12px;
+    border:1px solid #cce0ff;
+    font-size:16px;
+    outline:none;
+    transition: 0.3s;
+}
+.form input:focus { border-color:#0073e6; }
+
+/* Buttons */
+.form button {
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:12px;
+    font-size:18px;
+    cursor:pointer;
+    color:#fff;
+    margin-bottom:12px;
+    transition: 0.4s;
+    font-weight:600;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+}
+button.login { background: linear-gradient(45deg,#0073e6,#0059b3); }
+button.signup { background: linear-gradient(45deg,#3399ff,#0073e6); }
+button.addstudent { background: linear-gradient(45deg,#0066cc,#004d99); }
+button.update { background: linear-gradient(45deg,#0099ff,#0066cc); }
+button:hover { transform: translateY(-3px) scale(1.03); }
+
+/* Top Bar */
+.topbar {
+    background: #0073e6; /* blue topbar */
+    color:#fff;
+    padding:12px;
+    border-radius:12px;
+    text-align:center;
+    margin-bottom:20px;
+    font-weight:600;
+}
+
+/* Back Links */
+.back a {
+    display:block;
+    text-align:center;
+    margin-top:12px;
+    color:#0073e6;
+    font-weight:bold;
+}
+.back a:hover { text-decoration:underline; }
+
+/* Card for Student Details */
+.card {
+    background: #ffffff; /* white card */
+    padding:22px;
+    border-radius:18px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+    margin-top:20px;
+    color:#004080;
+    animation:fadeIn 0.8s ease;
+}
+.card p { font-size:16px; margin:10px 0; font-weight:500; }
+
+/* Table Styling */
+table { width:100%; border-collapse:collapse; color:#004080; }
+th, td { padding:10px; border:1px solid #cce0ff; text-align:center; }
+th { background:#0073e6; color:white; font-weight:600; }
+button.updateRow { padding:6px 12px; border:none; border-radius:6px; background:#0059b3; color:white; cursor:pointer; transition:0.3s; }
+button.updateRow:hover { transform: scale(1.05); opacity:0.9; }
+
+/* Fade In Animation */
+@keyframes fadeIn {
+  from { opacity:0; transform:scale(0.95);}
+  to { opacity:1; transform:scale(1);}
+}
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+    <!-- Role Selection -->
+    <div class="form role-selection show">
+        <h1>Login as:</h1>
+        <button class="login" onclick="showForm('student-login')">Student</button>
+        <button class="signup" onclick="showForm('teacher-login')">Teacher</button>
+    </div>
+
+    <!-- Student Login -->
+    <div class="form student-login">
+        <h2>Student Login</h2>
+        <input type="text" id="studentNameLogin" placeholder="Username (Student Name)">
+        <input type="password" id="studentPassLogin" placeholder="Password">
+        <button class="login" onclick="studentLogin()">Login</button>
+        <div class="back"><a href="#" onclick="showForm('role-selection')">Back</a></div>
+    </div>
+
+    <!-- Student Dashboard -->
+    <div class="form student-dashboard">
+        <div class="topbar">Student Dashboard</div>
+        <h2>Your Details</h2>
+        <div id="studentDetails" class="card"></div>
+        <div class="back"><a href="#" onclick="showForm('role-selection')">Logout</a></div>
+    </div>
+
+    <!-- Teacher Login -->
+    <div class="form teacher-login">
+        <h2>Teacher Login</h2>
+        <input type="text" id="teacherUsername" placeholder="Username">
+        <input type="password" id="teacherPassword" placeholder="Password">
+        <button class="login" onclick="teacherLogin()">Login</button>
+        <button class="signup" onclick="showForm('teacher-signup')">Sign Up</button>
+        <div class="back"><a href="#" onclick="showForm('role-selection')">Back</a></div>
+    </div>
+
+    <!-- Teacher Sign Up -->
+    <div class="form teacher-signup">
+        <h2>Teacher Sign Up</h2>
+        <input type="text" id="teacherNameSign" placeholder="Full Name">
+        <input type="text" id="teacherUserSign" placeholder="Username">
+        <input type="password" id="teacherPassSign" placeholder="Password">
+        <input type="text" placeholder="Class / Section">
+        <input type="email" placeholder="Email">
+        <button class="signup" onclick="teacherSignUp()">Sign Up</button>
+        <div class="back"><a href="#" onclick="showForm('role-selection')">Back</a></div>
+    </div>
+
+    <!-- Teacher Dashboard -->
+    <div class="form teacher-dashboard">
+        <div class="topbar">Total Students: <span id="studentCount">0</span></div>
+        <h2>Teacher Dashboard</h2>
+        <button class="addstudent" onclick="showForm('teacher-addstudent')">Add Student</button>
+        <div id="teacherStudentTable" class="card"></div>
+        <div class="back"><a href="#" onclick="showForm('role-selection')">Logout</a></div>
+    </div>
+
+    <!-- Add Student -->
+    <div class="form teacher-addstudent">
+        <div class="topbar">Total Students: <span id="studentCountAdd">0</span></div>
+        <h2>Add Student</h2>
+        <input type="text" id="studentName" placeholder="Student Name">
+        <input type="text" id="studentId" placeholder="Student ID">
+        <input type="password" id="studentPass" placeholder="Password">
+        <input type="text" id="studentClass" placeholder="Class / Section">
+        <input type="text" id="studentMarks" placeholder="Marks">
+        <input type="text" id="studentAttendance" placeholder="Attendance">
+        <button class="addstudent" onclick="addStudent()">Add Student</button>
+        <div class="back"><a href="#" onclick="showForm('teacher-dashboard')">Back</a></div>
+    </div>
+
+    <!-- Update Student -->
+    <div class="form teacher-update">
+        <div class="topbar">Total Students: <span id="studentCountUpdate">0</span></div>
+        <h2>Update Student</h2>
+        <input type="text" id="updateId" placeholder="Student ID">
+        <input type="text" id="updateMarks" placeholder="Update Marks">
+        <input type="text" id="updateAttendance" placeholder="Update Attendance">
+        <button class="update" onclick="updateStudent()">Update</button>
+        <div class="back"><a href="#" onclick="showForm('teacher-dashboard')">Back</a></div>
+    </div>
+
+</div>
+
+<script>
+// JS functions same as before
+let students = [];
+let teachers = [];
+
+function showForm(formClass) {
+    document.querySelectorAll('.form').forEach(f => f.classList.remove('show'));
+    document.querySelector('.' + formClass).classList.add('show');
+    updateCounts();
+    if(formClass === 'teacher-dashboard') renderStudentTable();
+}
+
+function addStudent() {
+    let name = document.getElementById('studentName').value;
+    let id = document.getElementById('studentId').value;
+    let pass = document.getElementById('studentPass').value;
+    let cls = document.getElementById('studentClass').value;
+    let marks = document.getElementById('studentMarks').value;
+    let attendance = document.getElementById('studentAttendance').value;
+    if(students.find(s => s.id===id)){ alert("Student ID exists! Use Update."); return; }
+    students.push({name,id,pass,cls,marks,attendance});
+    alert("Student added successfully!");
+    showForm('teacher-dashboard');
+}
+
+function updateStudent() {
+    let id = document.getElementById('updateId').value;
+    let marks = document.getElementById('updateMarks').value;
+    let attendance = document.getElementById('updateAttendance').value;
+    let student = students.find(s=>s.id===id);
+    if(!student){ alert("Student not found!"); return; }
+    if(marks) student.marks=marks;
+    if(attendance) student.attendance=attendance;
+    alert("Student updated successfully!");
+    showForm('teacher-dashboard');
+}
+
+function studentLogin() {
+    let name = document.getElementById('studentNameLogin').value;
+    let pass = document.getElementById('studentPassLogin').value;
+    let student = students.find(s => s.name===name && s.pass===pass);
+    if(!student){ alert("Invalid username or password"); return; }
+    document.getElementById('studentDetails').innerHTML=`
+        <p><b>Name:</b> ${student.name}</p>
+        <p><b>ID:</b> ${student.id}</p>
+        <p><b>Class:</b> ${student.cls}</p>
+        <p><b>Marks:</b> ${student.marks}</p>
+        <p><b>Attendance:</b> ${student.attendance}</p>
+    `;
+    showForm('student-dashboard');
+}
+
+function renderStudentTable(){
+    const tableDiv = document.getElementById('teacherStudentTable');
+    if(students.length===0){ tableDiv.innerHTML="<p>No students added yet.</p>"; return; }
+    let tableHTML=`<table>
+        <tr><th>ID</th><th>Name</th><th>Class</th><th>Marks</th><th>Attendance</th><th>Update</th></tr>`;
+    students.forEach(s=>{
+        tableHTML+=`<tr>
+            <td>${s.id}</td><td>${s.name}</td><td>${s.cls}</td><td>${s.marks}</td><td>${s.attendance}</td>
+            <td><button class="updateRow" onclick="prefillUpdate('${s.id}')">Update</button></td>
+        </tr>`;
+    });
+    tableHTML+="</table>";
+    tableDiv.innerHTML=tableHTML;
+}
+
+function prefillUpdate(id){
+    const s = students.find(st=>st.id===id);
+    if(!s) return;
+    document.getElementById('updateId').value = s.id;
+    document.getElementById('updateMarks').value = s.marks;
+    document.getElementById('updateAttendance').value = s.attendance;
+    showForm('teacher-update');
+}
+
+function updateCounts(){
+    document.getElementById('studentCount').innerText=students.length;
+    document.getElementById('studentCountAdd').innerText=students.length;
+    document.getElementById('studentCountUpdate').innerText=students.length;
+}
+
+function teacherSignUp(){
+    let name=document.getElementById('teacherNameSign').value;
+    let username=document.getElementById('teacherUserSign').value;
+    let pass=document.getElementById('teacherPassSign').value;
+    if(teachers.find(t=>t.username===username)){ alert("Username exists!"); return; }
+    teachers.push({name,username,pass});
+    alert("Teacher signed up!");
+    showForm('teacher-dashboard');
+}
+
+function teacherLogin(){
+    let username=document.getElementById('teacherUsername').value;
+    let pass=document.getElementById('teacherPassword').value;
+    let t = teachers.find(t=>t.username===username && t.pass===pass);
+    if(!t){ alert("Invalid credentials"); return; }
+    showForm('teacher-dashboard');
+}
+</script>
+
+</body>
+</html>
